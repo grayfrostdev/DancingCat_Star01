@@ -1,7 +1,7 @@
 <Window x:Class="DancingCat.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="춤추는 고양이 설정" Height="640" Width="300"
+        Title="춤추는 고양이 설정" Height="760" Width="300"
         WindowStartupLocation="CenterScreen"
         ResizeMode="NoResize">
     <StackPanel Margin="20">
@@ -28,8 +28,20 @@
         <CheckBox x:Name="ReverseRotationCheckBox" Content="시계 반대 방향으로 회전" IsChecked="False" FontWeight="Bold" Margin="0,10,0,0" Checked="OnCheckChanged" Unchecked="OnCheckChanged"/>
         
         <Button Content="고양이 위치 변경" Width="150" Height="30" Margin="0,20,0,0" Click="ChangePositionButton_Click"/>
+
+        <Separator Margin="0,18,0,12"/>
+        <CheckBox x:Name="EnableObsOverlayCheckBox" Content="OBS 브라우저 소스 켜기" IsChecked="False" FontWeight="Bold" Checked="OnCheckChanged" Unchecked="OnCheckChanged"/>
+        <Grid Margin="0,8,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="ObsUrlTextBox" Grid.Column="0" IsReadOnly="True" VerticalContentAlignment="Center" Height="26" Padding="4,0" Margin="0,0,6,0" IsEnabled="False"/>
+            <Button x:Name="CopyObsUrlButton" Grid.Column="1" Content="복사" Width="56" Height="26" IsEnabled="False" Click="CopyObsUrlButton_Click"/>
+        </Grid>
+        <CheckBox x:Name="HideDesktopCatCheckBox" Content="내 화면에서 고양이 숨기기" IsChecked="False" FontWeight="Bold" Margin="0,10,0,0" Checked="OnCheckChanged" Unchecked="OnCheckChanged"/>
         
-        <TextBlock Text="모든 설정은 자동 저장됩니다" Foreground="Gray" FontStyle="Italic" HorizontalAlignment="Center" Margin="0,35,0,15"/>
+        <TextBlock Text="모든 설정은 자동 저장됩니다" Foreground="Gray" FontStyle="Italic" HorizontalAlignment="Center" Margin="0,20,0,12"/>
         
         <Button Content="닫기" Width="100" Height="30" Margin="0,10,0,0" Click="CloseButton_Click"/>
         

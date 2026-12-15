@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using System.Windows;
 
 namespace DancingCat
@@ -26,6 +27,9 @@ namespace DancingCat
                 
                 ReverseRotationCheckBox.IsChecked = mainWindow.ReverseRotation;
                 RunOnStartupCheckBox.IsChecked = mainWindow.RunOnStartup;
+                EnableObsOverlayCheckBox.IsChecked = mainWindow.EnableObsOverlay;
+                HideDesktopCatCheckBox.IsChecked = mainWindow.HideDesktopCat;
+                updateObsUrlUi(mainWindow);
             }
             
             _isInitializing = false;
@@ -44,8 +48,38 @@ namespace DancingCat
                 else if (Cat5Radio.IsChecked == true) catType = 5;
                 else if (Cat6Radio.IsChecked == true) catType = 6;
 
-                mainWindow.SetSettings(SensitivitySlider.Value, SizeSlider.Value, ShowStatusCheckBox.IsChecked ?? true, catType, ReverseRotationCheckBox.IsChecked ?? false, RunOnStartupCheckBox.IsChecked ?? false);
+                mainWindow.SetSettings(
+                    SensitivitySlider.Value,
+                    SizeSlider.Value,
+                    ShowStatusCheckBox.IsChecked ?? true,
+                    catType,
+                    ReverseRotationCheckBox.IsChecked ?? false,
+                    RunOnStartupCheckBox.IsChecked ?? false,
+                    EnableObsOverlayCheckBox.IsChecked ?? false,
+                    HideDesktopCatCheckBox.IsChecked ?? false);
+
+                updateObsUrlUi(mainWindow);
             }
+        }
+
+        // OBS 오버레이 URL 입력칸과 복사 버튼 상태 갱신
+        private void updateObsUrlUi(MainWindow mainWindow)
+        {
+            bool running = mainWindow.IsObsOverlayRunning;
+            ObsUrlTextBox.Text = running ? mainWindow.ObsOverlayUrl : "오버레이 꺼짐";
+            ObsUrlTextBox.IsEnabled = running;
+            CopyObsUrlButton.IsEnabled = running;
+        }
+
+        // OBS 브라우저 소스 URL 클립보드 복사
+        private async void CopyObsUrlButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(ObsUrlTextBox.Text)) return;
+
+            System.Windows.Clipboard.SetText(ObsUrlTextBox.Text);
+            CopyObsUrlButton.Content = "복사됨!";
+            await Task.Delay(1500);
+            CopyObsUrlButton.Content = "복사";
         }
 
         private void OnSliderValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)

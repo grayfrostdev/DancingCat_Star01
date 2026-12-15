@@ -36,6 +36,18 @@ namespace DancingCat
         // 컴퓨터 시작 시 자동 실행 (기본값 false)
         public bool RunOnStartup { get; private set; } = false;
 
+        // OBS 브라우저 소스 오버레이 서버 활성화 여부 (기본값 false)
+        public bool EnableObsOverlay { get; private set; } = false;
+
+        // 바탕화면 고양이 숨기기 여부 (기본값 false)
+        public bool HideDesktopCat { get; private set; } = false;
+
+        // OBS 브라우저 소스 접속 URL
+        public string ObsOverlayUrl => _obsServer.OverlayUrl;
+        public bool IsObsOverlayRunning => _obsServer.IsRunning;
+
+        private readonly ObsOverlayServer _obsServer = new();
+
         // 창의 클릭 무시 여부를 설정하는 메서드
         // isClickThrough가 true이면 마우스 클릭을 무시(통과)하고, false이면 클릭(드래그)을 허용합니다.
         public void SetClickThrough(bool isClickThrough)
@@ -56,6 +68,7 @@ namespace DancingCat
         // 위치 변경 모드 진입
         public void EnterMoveMode()
         {
+            this.Opacity = 1.0;
             SetClickThrough(false);
             MoveOverlay.Visibility = Visibility.Visible;
             
@@ -68,6 +81,7 @@ namespace DancingCat
         {
             SetClickThrough(true);
             MoveOverlay.Visibility = Visibility.Collapsed;
+            applyDesktopVisibility();
             
             var hwnd = new WindowInteropHelper(this).Handle;
             SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
@@ -156,7 +170,7 @@ namespace DancingCat
         }
 
         // 설정들을 업데이트하는 메서드
-        public void SetSettings(double speedSensitivity, double catSize, bool showStatus, int catType, bool reverseRotation, bool runOnStartup)
+        public void SetSettings(double speedSensitivity, double catSize, bool showStatus, int catType, bool reverseRotation, bool runOnStartup, bool enableObsOverlay, bool hideDesktopCat)
         {
             SpeedSensitivity = speedSensitivity;
             ReverseRotation = reverseRotation;
@@ -193,6 +207,11 @@ namespace DancingCat
                     rotateTransform.Angle = 0;
                 }
             }
+
+            EnableObsOverlay = enableObsOverlay;
+            HideDesktopCat = hideDesktopCat;
+            applyObsOverlayState();
+            applyDesktopVisibility();
             
             // 창의 크기 즉시 반영
             this.Width = CatSize;
@@ -212,9 +231,41 @@ namespace DancingCat
             _appSettings.SelectedCatType = SelectedCatType;
             _appSettings.ReverseRotation = ReverseRotation;
             _appSettings.RunOnStartup = RunOnStartup;
+            _appSettings.EnableObsOverlay = EnableObsOverlay;
+            _appSettings.HideDesktopCat = HideDesktopCat;
             _appSettings.WindowLeft = this.Left;
             _appSettings.WindowTop = this.Top;
             _appSettings.Save();
+        }
+
+        // 바탕화면 고양이 표시/숨김 적용 (Opacity로 숨겨 타이머와 입력 훅 유지)
+        private void applyDesktopVisibility()
+        {
+            this.Opacity = HideDesktopCat ? 0.0 : 1.0;
+        }
+
+        // OBS 오버레이 서버 시작/중지 및 현재 상태 동기화
+        private void applyObsOverlayState()
+        {
+            if (EnableObsOverlay)
+            {
+                _obsServer.start();
+                _obsServer.broadcastState(SelectedCatType, _currentFrame, getCurrentAngle());
+            }
+            else
+            {
+                _obsServer.stop();
+            }
+        }
+
+        // 현재 회전 각도 조회
+        private double getCurrentAngle()
+        {
+            if (CatImage.RenderTransform is System.Windows.Media.RotateTransform rotateTransform)
+            {
+                return rotateTransform.Angle;
+            }
+            return 0;
         }
 
         private void ApplyStartupRegistry(bool runOnStartup)
@@ -270,6 +321,8 @@ namespace DancingCat
             SelectedCatType = _appSettings.SelectedCatType;
             ReverseRotation = _appSettings.ReverseRotation;
             RunOnStartup = _appSettings.RunOnStartup;
+            EnableObsOverlay = _appSettings.EnableObsOverlay;
+            HideDesktopCat = _appSettings.HideDesktopCat;
             
             this.Width = CatSize;
             this.Height = CatSize;
@@ -296,6 +349,10 @@ namespace DancingCat
 
             // 설정된 고양이 스킨 이미지를 로드합니다.
             LoadCatImages(SelectedCatType);
+
+            // 바탕화면 숨김 및 OBS 오버레이 초기 상태 적용
+            applyDesktopVisibility();
+            applyObsOverlayState();
         }
 
         protected override void OnSourceInitialized(EventArgs e)
@@ -392,11 +449,17 @@ namespace DancingCat
                     CatImage.Source = _frames[_currentFrame];
                 }
             }
+
+            if (_obsServer.IsRunning)
+            {
+                _obsServer.broadcastState(SelectedCatType, _currentFrame, getCurrentAngle());
+            }
         }
 
         protected override void OnClosed(EventArgs e)
         {
             SaveCurrentSettings();
+            _obsServer.Dispose();
             _animationTimer.Stop();
             _inputHook?.Dispose();
             base.OnClosed(e);

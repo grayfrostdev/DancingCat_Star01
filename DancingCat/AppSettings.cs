@@ -12,6 +12,8 @@ namespace DancingCat
         public int SelectedCatType { get; set; } = 1;
         public bool ReverseRotation { get; set; } = false;
         public bool RunOnStartup { get; set; } = false;
+        public bool EnableObsOverlay { get; set; } = false;
+        public bool HideDesktopCat { get; set; } = false;
         
         // Window position
         public double WindowLeft { get; set; } = double.NaN;
